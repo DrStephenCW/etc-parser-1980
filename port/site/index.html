@@ -50,6 +50,7 @@ button { font: 500 .9rem var(--sans); border: 1px solid var(--rule); background:
   border-radius: 6px; padding: 8px 12px; cursor: pointer }
 button:hover { border-color: var(--accent) }
 button:focus-visible, .word:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+button:disabled { opacity: .45; cursor: default }
 button.primary { background: var(--accent); color: var(--paper); border-color: var(--accent) }
 label.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: .9rem; color: var(--muted) }
 .examples { display: flex; flex-wrap: wrap; gap: 6px }
@@ -144,7 +145,7 @@ footer { color: var(--muted); font-size: .82rem; max-width: 80ch }
     <div class="input">
       <input type="text" id="sentence" value="JOHN GAVE MARY A KISS AND SHE ATE IT" aria-label="Sentence" autocomplete="off" spellcheck="false">
       <button class="primary" id="parse">Parse</button>
-      <button id="playmain" title="Open a panel that steps through each word">Play</button>
+      <button id="tracebtn" title="Open a panel that steps through each word">Trace</button>
       <button id="dictbtn" aria-controls="dict" aria-expanded="false">Dictionary</button>
       <label class="toggle"><input type="checkbox" id="fix" checked> -fix and 2026 words</label>
     </div>
@@ -158,7 +159,7 @@ footer { color: var(--muted); font-size: .82rem; max-width: 80ch }
         <h2>Summary, as the 1980 program printed it</h2>
         <pre class="terminal" id="terminal">Loading the parser…</pre>
       </div>
-      <p class="hint">Press <b>Play</b> to watch ETC read the sentence word by word, or click a word: <span id="inlinesteps" class="steps-inline"></span></p>
+      <p class="hint">Press <b>Trace</b> to step through how ETC read the sentence, or click a word: <span id="inlinesteps" class="steps-inline"></span></p>
     </section>
     <aside class="panel dict" id="dict" aria-label="Dictionary">
       <div class="head">
@@ -179,7 +180,7 @@ footer { color: var(--muted); font-size: .82rem; max-width: 80ch }
     <div class="panel activity" role="dialog" aria-modal="true" aria-labelledby="acttitle">
       <div class="acthead">
         <h2 id="acttitle">How ETC read it</h2>
-        <div class="actbtns"><button id="play" class="primary">Play</button><button id="actclose">Close</button></div>
+        <div class="actbtns"><button id="back" title="Previous word (left arrow)">Back</button><button id="step" class="primary" title="Next word (right arrow)">Step</button><button id="actclose">Close</button></div>
       </div>
       <div class="steps" id="steps"></div>
       <div class="stepview" id="stepview"></div>
@@ -325,6 +326,7 @@ function readingsHTML(stacks, scored) {
 
 function show(i) {
   cur = i;
+  updateStepButtons();
   document.querySelectorAll("#steps .step-btn").forEach((b, j) => b.setAttribute("aria-current", j === i));
   const v = $("stepview");
   if (i >= trace.steps.length) {
@@ -355,21 +357,21 @@ function show(i) {
     </div>`;
 }
 
-function stop() { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "Play"; } }
+function stop() {}
 function openActivity(i) {
   if (!trace) parse();
   if (!trace) return;
   $("activity").hidden = false; show(i); $("actclose").focus();
 }
-function closeActivity() { stop(); $("activity").hidden = true; }
-function play() {
-  if (timer) return stop();
-  if (!trace) parse();
-  if (!trace) return;
-  $("activity").hidden = false;
-  let i = cur >= trace.steps.length ? 0 : cur; show(i);
-  $("play").textContent = "Stop";
-  timer = setInterval(() => { i++; show(i); if (i >= trace.steps.length) stop(); }, 1400);
+function closeActivity() { $("activity").hidden = true; }
+function stepBy(d) {
+  const i = Math.max(0, Math.min(trace.steps.length, cur + d));
+  show(i);
+}
+function updateStepButtons() {
+  $("back").disabled = cur <= 0;
+  $("step").disabled = cur >= trace.steps.length;
+  $("step").textContent = cur === trace.steps.length - 1 ? "Step to BEST" : "Step";
 }
 
 async function boot() {
@@ -388,12 +390,15 @@ function setDict(open) { $("dict").classList.toggle("open", open); $("dictbtn").
 $("dictbtn").onclick = () => setDict(!$("dict").classList.contains("open"));
 $("dictclose").onclick = () => setDict(false);
 document.addEventListener("keydown", e => {
+  if (!$("activity").hidden && e.key === "ArrowRight") { e.preventDefault(); return stepBy(1); }
+  if (!$("activity").hidden && e.key === "ArrowLeft") { e.preventDefault(); return stepBy(-1); }
   if (e.key !== "Escape") return;
   if (!$("activity").hidden) closeActivity(); else setDict(false);
 });
 $("parse").onclick = parseAndShow;
-$("play").onclick = play;
-$("playmain").onclick = () => { stop(); cur = 0; play(); };
+$("step").onclick = () => stepBy(1);
+$("back").onclick = () => stepBy(-1);
+$("tracebtn").onclick = () => { openActivity(0); $("step").focus(); };
 $("actclose").onclick = closeActivity;
 $("activity").onclick = e => { if (e.target === $("activity")) closeActivity(); };
 $("sentence").addEventListener("keydown", e => { if (e.key === "Enter") parseAndShow(); });
