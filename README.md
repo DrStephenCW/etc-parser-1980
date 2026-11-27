@@ -151,8 +151,10 @@ At the `!` prompt, type a sentence. A number sets the GABBY debug level,
 page that shows the whole dictionary in a panel and steps through a parse
 word by word: the senses each word pushes, the rules that fire, every
 reading still alive, and BEST's scores at the end. Build it with
-`./build-site.sh` and serve `site/` as static files (for a quick look,
-`cd site && python3 -m http.server`).
+`./build-site.sh`. [port/deploy](port/deploy) holds the ready-to-serve
+copy (index.html, etc.wasm, wasm_exec.js): put the three files in any
+folder of a static web server. For a quick look,
+`cd port/deploy && python3 -m http.server`.
 
 ### More words (2026)
 
