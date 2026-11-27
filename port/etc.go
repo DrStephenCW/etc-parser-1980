@@ -27,6 +27,18 @@ type Parser struct {
 	depth  int
 }
 
+// Load reads more word definitions (DW, DA, IRREG, DS forms).
+func (p *Parser) Load(defs string) error {
+	forms, err := readAll(defs)
+	if err != nil {
+		return err
+	}
+	for _, f := range forms {
+		p.evalDef(f)
+	}
+	return nil
+}
+
 func NewParser(defs string, out io.Writer) (*Parser, error) {
 	p := &Parser{
 		props:    map[Sym]map[string]Value{},

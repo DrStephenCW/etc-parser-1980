@@ -74,7 +74,9 @@ Other parts: MORPH strips -S, -ED and -ING and knows irregular verbs (GAVE,
 GOT, SAW), PRON resolves *he*, *she*, *it* by gender against the meanings
 already built, and GEN prints each CD in English and French from templates in
 the dictionary. The French and English were, the authors wrote, "merely for
-debugging and display purposes". The dictionary has 43 words.
+debugging and display purposes". All of the French came from Whitehill,
+who knew some; printing a second language was an easy extra check that a
+parse really was right. The dictionary has 43 words.
 
 ## The papers
 
@@ -140,6 +142,32 @@ At the `!` prompt, type a sentence. A number sets the GABBY debug level,
      MARIE A EMBRASSE JEAN AU CAUSE DE JEAN
 
 `go test` replays the 14 February session logs and the EXMP walkthrough.
+
+### More words (2026)
+
+The 1980 dictionary has 43 words, since storage was expensive and every
+entry was typed by hand. `-fix` also loads [port/MORE.LSP](port/MORE.LSP),
+a 2026 word file with about 380 more entries in the same format, generated
+by [port/tools/make-more.py](port/tools/make-more.py). Most are synonyms
+made with DS, the 1980 "short way of defining synonyms", which copies a
+word's definition. A synonym therefore gets the same meaning, which is the
+point of Conceptual Dependency:
+
+    !JOHN HANDED MARY A NOVEL
+     (ATRANS (ACTOR JOHN) (OBJECT BOOK) (TO MARY) (FROM JOHN))
+     JOHN GAVE THE BOOK TO MARY
+
+    !MARY GUZZLED THE BEER BOB BOUGHT
+     MARY DRANK THE BEER
+     BOB BOUGHT THE BEER FROM SOMEONE
+
+It adds about a dozen new verbs (DRINK, THROW, HUG, BUY, SELL, HEAR, READ,
+LIKE, LOVE, BEAT, ...), food, things, animals, people (THE KING, THE
+WAITER), and first names with genders for the pronouns. BEAT makes the EXMP
+paper's "JOHN GAVE MARY A BEATING" work (JOHN BEAT MARY). The 2026 French
+is Claude's, not Whitehill's, and the generator still writes "A LE ROI"
+where French says "AU ROI". `-more=false` turns the file off, and
+`-more=true` loads it without `-fix`. HELP lists every word.
 
 ## How close it comes to 1980
 

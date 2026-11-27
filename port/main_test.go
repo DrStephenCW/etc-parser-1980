@@ -100,6 +100,9 @@ func run(t *testing.T, sentence string, fix bool, gabby int) string {
 		t.Fatal(err)
 	}
 	p.Fix = fix
+	if fix {
+		p.Load(moreLSP)
+	}
 	p.Gabby = gabby
 	p.ETC(words(sentence))
 	return out.String()

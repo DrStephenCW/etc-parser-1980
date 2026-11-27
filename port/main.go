@@ -14,6 +14,9 @@ import (
 //go:embed DEF.LSP
 var defLSP string
 
+//go:embed MORE.LSP
+var moreLSP string
+
 const banner = `---------------------------------------------------------------
 |                     EEEEE TTTTT  CCCC                         |
 |                     E       T   C                             |
@@ -38,6 +41,7 @@ func main() {
 	echo := flag.Bool("e", false, "echo each input line (for replaying a file)")
 	defs := flag.String("defs", "", "read word definitions from this file instead of the built-in 1980 DEF.LSP")
 	quiet := flag.Bool("q", false, "no banner")
+	more := flag.String("more", "auto", "load the 2026 word file MORE.LSP: auto (with -fix), true or false")
 	flag.Parse()
 
 	src := defLSP
@@ -55,6 +59,9 @@ func main() {
 		os.Exit(1)
 	}
 	p.Fix = *fix
+	if *more == "true" || (*more == "auto" && *fix) {
+		p.Load(moreLSP)
+	}
 	p.Gabby = *gabby
 	if !*quiet {
 		fmt.Print(banner)
