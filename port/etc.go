@@ -16,8 +16,9 @@ import (
 
 type Parser struct {
 	props    map[Sym]map[string]Value
-	Gabby    int  // GABBY: 0 quiet, 1 per-word stacks, 2 every integration
-	Fix      bool // repair two list-structure slips (see README)
+	Gabby    int          // GABBY: 0 quiet, 1 per-word stacks, 2 every integration
+	Fix      bool         // repair two list-structure slips (see README)
+	poss     []possessive // owners taken out by the possessive pass (-fix)
 	LangList []Sym
 	AllLangs []Sym
 
@@ -45,7 +46,7 @@ func NewParser(defs string, out io.Writer) (*Parser, error) {
 	p := &Parser{
 		props:    map[Sym]map[string]Value{},
 		LangList: []Sym{"CD", "ENGLISH", "FRENCH"},
-		AllLangs: []Sym{"CD", "ENGLISH", "FRENCH"},
+		AllLangs: []Sym{"CD", "ENGLISH", "FRENCH", "REQUIRE"}, // REQUIRE: 2026, hidden like the language slots
 		out:      out,
 	}
 	forms, err := readAll(defs)
@@ -130,8 +131,15 @@ func (p *Parser) tab(n int) { // T(n): move to column n
 
 // ETC parses one sentence and prints the summary.
 func (p *Parser) ETC(sentence []Sym) {
-	var cdlist Value                 // concept list is empty
+	var cdlist Value // concept list is empty
+	var poss []possessive
+	if p.Fix {
+		sentence, poss = p.possessives(sentence)
+	}
+	p.poss = poss
 	for _, word0 := range sentence { // process one word at a time
+		// an apostrophe is dropped: DRACULA'S reads as DRACULAS
+		word0 = Sym(strings.ReplaceAll(string(word0), "'", ""))
 		var word Value = word0
 		if p.Gabby >= 1 {
 			p.w("\n\nProcessing " + string(word0) + "\n")
@@ -201,7 +209,10 @@ func (p *Parser) ETC(sentence []Sym) {
 	}
 	p.traceFinal(cdlist)
 	cdlist = p.best(cdlist) // choose best parse
-	p.summary(cdlist)       // print summary in all languages in LANGLIST
+	if p.Fix {
+		cdlist = p.addPossessives(cdlist, poss)
+	}
+	p.summary(cdlist) // print summary in all languages in LANGLIST
 }
 
 func (p *Parser) printcdlist(cdl Value, col int) {
@@ -338,6 +349,9 @@ func (p *Parser) integrate(l Value) Value {
 		}
 		p.traceRule("pronoun", fmt.Sprintf("%s looks back for a match and finds %s", princ(nth(cd1, 3)), princ(r)))
 		s := car(l)
+		if r == nil && p.Fix {
+			r = p.ownerReferent(cd1) // "DRACULA'S BAT ... HE"
+		}
 		if r == nil && p.Fix {
 			r = p.defaultReferent(cd1)
 		}
@@ -549,6 +563,7 @@ func (p *Parser) best(l Value) Value {
 	for _, s := range slice(l) {
 		n := count(s)
 		if p.Fix {
+			p0 = p
 			n = fixCount(s)
 		}
 		ts = append(ts, tagged{n, s})
@@ -645,7 +660,107 @@ func fixCount(stack Value) int {
 			already = append(already, i)
 		}
 	}
-	return n + length(stack)
+	return n + length(stack) + 5*p0.violations(stack)
+}
+
+// p0 is the parser fixCount reads attributes from.
+var p0 *Parser
+
+// violations counts REQUIRE checks that fail anywhere in a stack: a slot
+// filled with a word whose attribute has the wrong value, as in a vampire
+// bat that BROKE.
+func (p *Parser) violations(x Value) int {
+	if p == nil || !consp(x) {
+		return 0
+	}
+	n := 0
+	if req := assoc(Sym("REQUIRE"), cdr(x)); req != nil {
+		for _, r := range slice(cdr(req)) {
+			filler := findrole(car(r), x)
+			if filler == nil || !atom(filler) || variable(filler) {
+				continue
+			}
+			for _, a := range slice(cdr(r)) {
+				if !equal(findatt(p.getatt(filler), car(a)), nth(a, 2)) {
+					n++
+				}
+			}
+		}
+	}
+	for _, e := range slice(x) {
+		n += p.violations(e)
+	}
+	return n
+}
+
+// possessive: "DRACULA'S BAT", after the 1980 POSS.MLI, which turned
+// X'S Y into (POSS (ACTOR X) (OBJECT Y)) and took X'S out of the sentence.
+type possessive struct {
+	owner Sym
+	next  Sym
+}
+
+func (p *Parser) possessives(sentence []Sym) ([]Sym, []possessive) {
+	var out []Sym
+	var poss []possessive
+	for i, w := range sentence {
+		s := string(w)
+		if strings.HasSuffix(s, "'S") && i+1 < len(sentence) {
+			owner := Sym(strings.TrimSuffix(s, "'S"))
+			if d := p.getd(owner); d != nil && isPP(car(d)) {
+				poss = append(poss, possessive{owner, sentence[i+1]})
+				continue
+			}
+		}
+		out = append(out, w)
+	}
+	return out, poss
+}
+
+// ownerReferent lets a pronoun refer to an owner that the possessive
+// pass took out of the sentence.
+func (p *Parser) ownerReferent(pron Value) Value {
+	for _, ps := range p.poss {
+		for _, d := range slice(p.getd(ps.owner)) {
+			if r := p.matchpp(nth(pron, 3), d); r != nil {
+				return r
+			}
+		}
+	}
+	return nil
+}
+
+// addPossessives adds a POSSESS meaning to each final reading, owning
+// whichever sense of the possessed word that reading chose.
+func (p *Parser) addPossessives(cdlist Value, poss []possessive) Value {
+	if len(poss) == 0 {
+		return cdlist
+	}
+	var out []Value
+	for _, stack := range slice(cdlist) {
+		flat := flatten(stack)
+		for _, ps := range poss {
+			def := p.getd(ps.next)
+			if def == nil {
+				def = p.getd(nth(p.morph(ps.next), 1))
+			}
+			var thing Value = ps.next
+			for _, f := range flat {
+				for _, d := range slice(def) {
+					if isPP(d) && equal(nth(d, 2), f) {
+						thing = f
+						goto found
+					}
+				}
+			}
+		found:
+			cd, _ := readAll(`(POSSESS (ACTOR ` + string(ps.owner) + `) (OBJECT ` + princ(thing) +
+				`) (ENGLISH (ACTOR "OWNED" OBJECT)) (FRENCH (ACTOR "AVAIT" OBJECT)))`)
+			stack = appendL(stack, list(cd[0])) // at the bottom: printed first
+		}
+		out = append(out, stack)
+	}
+	return list(out...)
 }
 
 // placeholder is how -fix prints a slot that was never filled.
@@ -772,7 +887,7 @@ func (p *Parser) matchpp(pron, def Value) Value {
 	r2 := false
 	for _, s := range slice(cdr(def)) {
 		slot = s
-		if consp(slot) {
+		if consp(slot) && !(p.Fix && equal(car(slot), Sym("REQUIRE"))) {
 			if consp(nth(slot, 2)) {
 				p.depth++
 				r1 = p.matchpp(pron, nth(slot, 2))

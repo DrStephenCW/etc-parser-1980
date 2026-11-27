@@ -146,6 +146,41 @@ p("""~ hit without the 1980 "some drugs" noun sense
                  (FRENCH (ACTOR "AIMAIT" OBJECT))])
 """)
 
+# ---- Count Dracula (the garden path paper, March 1980)
+p("""~ "Count Dracula's bat broke when he doubled to left field." (GARDEN.RNO)
+~ BAT has two senses. REQUIRE (a 2026 addition, read only with -fix) is the
+~ kind of attribute check the 13 Feb 1980 paper proposed: BEST counts a
+~ reading against itself when a slot filler has the wrong attribute.
+(DW DRACULA [PP DRACULA])
+(DA DRACULA (GENDER MALE) (ALIVE T) (ENGLISH "COUNT DRACULA") (FRENCH "LE COMTE DRACULA"))
+(DW BAT [PP VAMPIRE-BAT] [PP BAT])
+(DA BAT (ALIVE NIL) (ENGLISH "THE BAT") (FRENCH "LA BATTE"))
+(DA VAMPIRE-BAT (ALIVE T) (ENGLISH "THE VAMPIRE BAT") (FRENCH "LA CHAUVE-SOURIS"))
+(DW BREAK
+        [STATECHANGE (OBJECT -1)
+                     (STATE PHYSICAL)
+                     (NEWSTATE BROKEN)
+                     (REQUIRE (OBJECT (ALIVE NIL)))
+                     (FRENCH (OBJECT "S'EST CASSE"))
+                     (ENGLISH (OBJECT "BROKE"))]
+        [STATECHANGE (ACTOR -1)
+                     (OBJECT 1)
+                     (STATE PHYSICAL)
+                     (NEWSTATE BROKEN)
+                     (REQUIRE (OBJECT (ALIVE NIL)))
+                     (FRENCH (ACTOR "A CASSE" OBJECT))
+                     (ENGLISH (ACTOR "BROKE" OBJECT))])
+(DW DOUBLE
+        [PROPEL (ACTOR -1)
+                (OBJECT BALL)
+                (TO $TO)
+                (REQUIRE (ACTOR (ALIVE T)))
+                (FRENCH (ACTOR "A FRAPPE UN DOUBLE VERS" TO))
+                (ENGLISH (ACTOR "HIT A DOUBLE TO" TO))])
+(DW FIELD [PP FIELD])
+(DA FIELD (ALIVE NIL) (ENGLISH "THE FIELD") (FRENCH "LE TERRAIN"))
+""")
+
 # ---- irregular forms of the new words
 irreg = {
     "STRIKE": "STRUCK STRICKEN", "BEAT": "BEATEN", "THROW": "THREW THROWN",
@@ -154,7 +189,7 @@ irreg = {
     "FLING": "FLUNG", "SWING": "SWUNG", "SPEAK": "SPOKE SPOKEN",
     "DEVOUR": "", "CATCH": "CAUGHT", "STEAL": "STOLE STOLEN",
     "BITE": "BIT BITTEN", "OVERSEE": "OVERSAW OVERSEEN", "FORESEE": "FORESAW FORESEEN",
-    "OVERHEAR": "OVERHEARD", "SWIM": "SWAM SWUM", "WIN": "WON",
+    "OVERHEAR": "OVERHEARD", "BREAK": "BROKE BROKEN", "SWIM": "SWAM SWUM", "WIN": "WON",
 }
 for root, forms in irreg.items():
     if forms:
@@ -286,7 +321,6 @@ nouns = [
     ("TOY", None, "THE TOY", "LE JOUET"),
     ("DOLL", None, "THE DOLL", "LA POUPEE"),
     ("FRISBEE", None, "THE FRISBEE", "LE FRISBEE"),
-    ("BAT", None, "THE BAT", "LA BATTE"),
     ("GUN", None, "THE GUN", "LE PISTOLET"),
     ("KNIFE", None, "THE KNIFE", "LE COUTEAU"),
     ("CAR", None, "THE CAR", "LA VOITURE"),

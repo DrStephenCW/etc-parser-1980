@@ -103,6 +103,7 @@ The garden path paper's sentences ("Count Dracula's bat broke when he
 doubled to left field") were, it says, devised by the two of them in about
 forty-five minutes. They illustrate a theory and were never input to ETC,
 whose 1980 dictionary covers only the John-and-Mary sentences in the logs.
+In 2026 the words were added so ETC can try it (see "Count Dracula" below).
 
 ## Two versions
 
@@ -179,6 +180,36 @@ out as JOHN BEAT BILL. The 2026 French
 is Claude's, not Whitehill's, and the generator still writes "A LE ROI"
 where French says "AU ROI". `-more=false` turns the file off, and
 `-more=true` loads it without `-fix`. HELP lists every word.
+
+### Count Dracula (2026)
+
+The garden-path sentence now parses with `-fix`:
+
+    !COUNT DRACULA'S BAT BROKE WHEN HE DOUBLED TO LEFT FIELD
+     (POSSESS (ACTOR DRACULA) (OBJECT BAT))
+     (STATECHANGE (OBJECT BAT) (STATE PHYSICAL) (NEWSTATE BROKEN))
+     (PROPEL (ACTOR DRACULA) (OBJECT BALL) (TO FIELD))
+     COUNT DRACULA OWNED THE BAT
+     THE BAT BROKE
+     COUNT DRACULA HIT A DOUBLE TO THE FIELD
+
+It took three additions:
+
+- **Words.** MORE.LSP defines DRACULA, BREAK (with BROKE and BROKEN),
+  DOUBLE (to hit a double), FIELD, and BAT with two senses, a vampire bat
+  and a baseball bat.
+- **REQUIRE.** A definition can say what its slots need, using the
+  attributes on nouns that the 13 Feb paper and the argument paper discuss.
+  BREAK needs an OBJECT that is not alive, and DOUBLE needs a living ACTOR.
+  BEST adds 5 for each failed requirement, so the vampire bat loses. A
+  1980 reader would have been just as happy with the other garden path.
+- **Possessives.** X'S Y becomes (POSSESS (ACTOR X) (OBJECT Y)), after the
+  1980 POSS.MLI idea, and X is taken out of the sentence. A pronoun that
+  finds nothing on the stack may still refer to that owner, which is how
+  HE becomes COUNT DRACULA.
+
+LEFT is skipped because ETC has no way to build noun groups such as
+"left field". WHEN is skipped too, so the two clauses are just listed.
 
 ## How close it comes to 1980
 

@@ -132,6 +132,7 @@ func (p *Parser) traceFinal(cdlist Value) {
 	for _, st := range slice(cdlist) {
 		n := count(st)
 		if p.Fix {
+			p0 = p
 			n = fixCount(st)
 		}
 		p.Trace.Final = append(p.Trace.Final, Scored{p.stackStrings(st), n, memq(st, best)})

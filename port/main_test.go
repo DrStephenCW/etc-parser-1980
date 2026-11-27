@@ -220,3 +220,14 @@ func TestBeating(t *testing.T) {
 		t.Errorf("beating:\n%s", got)
 	}
 }
+
+// The 1980 garden-path example: a baseball bat (REQUIRE keeps out the
+// vampire bat), a possessive, and HE finding the owner.
+func TestDracula(t *testing.T) {
+	got := run(t, "COUNT DRACULA'S BAT BROKE WHEN HE DOUBLED TO LEFT FIELD", true, 0)
+	for _, want := range []string{" COUNT DRACULA OWNED THE BAT\n", " THE BAT BROKE\n", " COUNT DRACULA HIT A DOUBLE TO THE FIELD\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("dracula: missing %q in\n%s", want, got)
+		}
+	}
+}

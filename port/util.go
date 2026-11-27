@@ -9,6 +9,7 @@ func sortStrings(s []string) { sort.Strings(s) }
 
 func words(line string) []Sym {
 	var r []Sym
+	line = strings.ReplaceAll(line, "\u2019", "'")
 	f := strings.FieldsFunc(strings.ToUpper(line), func(c rune) bool {
 		return c == ' ' || c == '\t' || c == ',' || c == '.' || c == '?' || c == ';' || c == ':'
 	})
