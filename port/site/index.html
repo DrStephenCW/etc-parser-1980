@@ -125,6 +125,10 @@ label.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: .
   background: var(--paper); border: 1px solid var(--rule); border-radius: 8px }
 .terminal-wrap { display: grid; gap: 8px }
 .loading { padding: 24px; color: var(--muted) }
+.gen { display: grid; gap: 12px }
+.genpair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px }
+.genpair h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin-bottom: 6px }
+.genpair .terminal { font-size: .95rem; white-space: pre-wrap }
 .hint { margin: 0; font-size: .88rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
 .steps-inline { display: inline-flex; flex-wrap: wrap; gap: 4px }
 .overlay { position: fixed; inset: 0; z-index: 30; background: rgba(10, 16, 14, .45); display: grid; place-items: center;
@@ -304,10 +308,16 @@ function renderSteps() {
   });
   const g = document.createElement("button");
   g.className = "step-btn final"; g.textContent = "BEST →"; g.onclick = () => openActivity(trace.steps.length); inl.append(g);
+  const g2 = document.createElement("button");
+  g2.className = "step-btn final"; g2.textContent = "ENGLISH, FRENCH"; g2.onclick = () => openActivity(trace.steps.length + 1); inl.append(g2);
   const f = document.createElement("button");
   f.className = "step-btn final"; f.textContent = "BEST →";
   f.onclick = () => { stop(); show(trace.steps.length); };
   box.append(f);
+  const f2 = document.createElement("button");
+  f2.className = "step-btn final"; f2.textContent = "ENGLISH, FRENCH";
+  f2.onclick = () => show(trace.steps.length + 1);
+  box.append(f2);
 }
 
 function lastStacks(i) {
@@ -329,7 +339,18 @@ function show(i) {
   updateStepButtons();
   document.querySelectorAll("#steps .step-btn").forEach((b, j) => b.setAttribute("aria-current", j === i));
   const v = $("stepview");
-  if (i >= trace.steps.length) {
+  if (i > trace.steps.length) {
+    // the 1980 summary: per kept reading, a CD block, then English, then French
+    const chunks = trace.output.split(/^-{4,}$/m).slice(1).map(c => c.replace(/\n*!\s*$/, "").replace(/^\n+|\s+$/g, ""));
+    const readings = [];
+    for (let k = 0; k + 2 < chunks.length + 1; k += 3) readings.push({ cd: chunks[k] || "", en: chunks[k + 1] || "", fr: chunks[k + 2] || "" });
+    const many = readings.length > 1;
+    v.innerHTML = `<div class="title"><b>ENGLISH, FRENCH</b><span>GEN turns the kept meaning${many ? "s" : ""} back into sentences, in English and in Whitehill's French${$("fix").checked ? " (2026 words have Claude's French)" : ""}.</span></div>
+      <div class="gen">${readings.map((r, k) => `${many ? `<h2>Reading ${k + 1}</h2>` : ""}
+        <div class="genpair"><div><h3>English</h3><pre class="terminal">${esc(r.en)}</pre></div><div><h3>French</h3><pre class="terminal">${esc(r.fr)}</pre></div></div>`).join("")}</div>`;
+    return;
+  }
+  if (i === trace.steps.length) {
     const n = trace.final.length, k = trace.final.filter(s => s.best).length;
     v.innerHTML = `<div class="title"><b>BEST</b><span>${n} reading${n === 1 ? "" : "s"} left; ${k} kept. Score = open slots + 2 per undefined DO + stack length${$("fix").checked ? " (with -fix, numbered slots count 2, preposition slots 1, a passive's $BY 0)" : ""}. Lowest wins.</span></div>
       <div class="readings">${readingsHTML(trace.final.map(s => s.stack), trace.final)}</div>`;
@@ -365,13 +386,13 @@ function openActivity(i) {
 }
 function closeActivity() { $("activity").hidden = true; }
 function stepBy(d) {
-  const i = Math.max(0, Math.min(trace.steps.length, cur + d));
+  const i = Math.max(0, Math.min(trace.steps.length + 1, cur + d));
   show(i);
 }
 function updateStepButtons() {
   $("back").disabled = cur <= 0;
-  $("step").disabled = cur >= trace.steps.length;
-  $("step").textContent = cur === trace.steps.length - 1 ? "Step to BEST" : "Step";
+  $("step").disabled = cur > trace.steps.length;
+  $("step").textContent = cur === trace.steps.length - 1 ? "Step to BEST" : cur === trace.steps.length ? "Step to English, French" : "Step";
 }
 
 async function boot() {
