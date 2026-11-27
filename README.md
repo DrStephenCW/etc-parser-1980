@@ -101,7 +101,8 @@ Translated from RUNOFF to Markdown; the originals are in
 
 The garden path paper's sentences ("Count Dracula's bat broke when he
 doubled to left field") were, it says, devised by the two of them in about
-forty-five minutes.
+forty-five minutes. They illustrate a theory and were never input to ETC,
+whose 1980 dictionary covers only the John-and-Mary sentences in the logs.
 
 ## Two versions
 
@@ -142,6 +143,15 @@ At the `!` prompt, type a sentence. A number sets the GABBY debug level,
      MARIE A EMBRASSE JEAN AU CAUSE DE JEAN
 
 `go test` replays the 14 February session logs and the EXMP walkthrough.
+
+### In a browser
+
+[port/site](port/site) is the same Go code compiled to WebAssembly, with a
+page that shows the whole dictionary in a panel and steps through a parse
+word by word: the senses each word pushes, the rules that fire, every
+reading still alive, and BEST's scores at the end. Build it with
+`./build-site.sh` and serve `site/` as static files (for a quick look,
+`cd site && python3 -m http.server`).
 
 ### More words (2026)
 

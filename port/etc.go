@@ -21,6 +21,8 @@ type Parser struct {
 	LangList []Sym
 	AllLangs []Sym
 
+	Trace *Trace // when set, ETC records each step for the web page
+
 	out    io.Writer
 	col    int
 	indlev int
@@ -143,6 +145,7 @@ func (p *Parser) ETC(sentence []Sym) {
 		if !equal(nth(m, 2), Sym("ROOT")) {
 			def = appendL(def, p.getd(word)) // look up def. of found root word
 		}
+		p.traceWord(word0, word, nth(m, 2), def)
 		if def == nil {
 			continue
 		}
@@ -169,6 +172,7 @@ func (p *Parser) ETC(sentence []Sym) {
 				}
 			}
 			if temp == nil {
+				p.traceNote("No sense of this word fits any reading, so every reading is kept and the word is just pushed (the \"global analyser\").")
 				if p.Gabby >= 2 {
 					p.w("All integrates failed. Restoring stack\n")
 				}
@@ -184,6 +188,7 @@ func (p *Parser) ETC(sentence []Sym) {
 			}
 			cdlist = temp
 		}
+		p.traceStacks(cdlist)
 		if p.Gabby >= 1 {
 			p.printcdlist(cdlist, 10) // more debugging information
 		}
@@ -194,6 +199,7 @@ func (p *Parser) ETC(sentence []Sym) {
 	if p.Fix {
 		cdlist = fillGaps(cdlist) // 2026: relative clauses like "the kiss she gave him"
 	}
+	p.traceFinal(cdlist)
 	cdlist = p.best(cdlist) // choose best parse
 	p.summary(cdlist)       // print summary in all languages in LANGLIST
 }
@@ -330,6 +336,7 @@ func (p *Parser) integrate(l Value) Value {
 				break
 			}
 		}
+		p.traceRule("pronoun", fmt.Sprintf("%s looks back for a match and finds %s", princ(nth(cd1, 3)), princ(r)))
 		s := car(l)
 		if r == nil && p.Fix {
 			r = p.defaultReferent(cd1)
@@ -343,6 +350,7 @@ func (p *Parser) integrate(l Value) Value {
 	// relative clause case: place the pp in the subject slot for the
 	// top cd and the object slot for the next cd
 	if isPP(cd3) && isAct(cd1) && isAct(cd2) {
+		p.traceRule("relative clause", princ(nth(cd3, 2))+" becomes the subject of "+head(cd1)+" and the object of "+head(cd2))
 		x := replsubj(nth(cd3, 2), cd1)
 		if x == nil {
 			return nil
@@ -364,15 +372,22 @@ func (p *Parser) integrate(l Value) Value {
 
 	// preposition case
 	if isPrep(cd1) && isAct(cd2) && findprep(nth(cd1, 2), cd2) {
+		p.traceRule("preposition", princ(nth(cd1, 2))+" waits for its noun ("+head(cd2)+" has a "+princ(nth(cd1, 2))+" slot)")
 		return list(l) // wait for the object of the preposition
 	}
 	if isPP(cd1) && isPrep(cd2) && isAct(cd3) && findprep(nth(cd2, 2), cd3) {
+		p.traceRule("preposition", princ(nth(cd1, 2))+" fills the "+princ(nth(cd2, 2))+" slot of "+head(cd3))
 		return p.mayinteg(cons(subst(nth(cd1, 2), nth(cd2, 2), cd3), cdddr(l)))
 	}
 
 	// PP case
 	if isPP(cd1) && isAct(cd2) {
 		if z1 := replobj(nth(cd1, 2), cd2); z1 != nil {
+			what := "the 1 (next noun) slot"
+			if length(z1) > 1 {
+				what = "the 1 slot, and as a second reading the open preposition slot,"
+			}
+			p.traceRule("noun after action", princ(nth(cd1, 2))+" fills "+what+" of "+head(cd2))
 			if p.Fix {
 				var r Value
 				for _, s := range slice(z1) {
@@ -385,10 +400,18 @@ func (p *Parser) integrate(l Value) Value {
 		}
 	}
 	if isPP(cd2) && isAct(cd1) {
+		if inp(Num(-1), cd1) {
+			p.traceRule("noun before action", princ(nth(cd2, 2))+" fills the -1 (previous noun) slots of "+head(cd1))
+		}
 		return p.ifcons(replsubj(nth(cd2, 2), cd1), cddr(l))
 	}
 
 	// undefined actions of differing sorts case
+	if isDo(cd1) || isDo(cd2) || hasDo(cd1) || hasDo(cd2) {
+		if (isAct(cd1) || isDo(cd1)) && (isAct(cd2) || isDo(cd2)) && !(isDo(cd1) && isDo(cd2)) && !(isDo(cd1) && nodo(cd2)) {
+			p.traceRule("undefined action", "DO merges with "+head(cd1)+" / "+head(cd2))
+		}
+	}
 	switch {
 	case isDo(cd1) && hasDo(cd2):
 		return p.ifcons(deepdo(cd2, cd1), cddr(l))
