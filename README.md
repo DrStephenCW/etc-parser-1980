@@ -164,7 +164,8 @@ point of Conceptual Dependency:
 It adds about a dozen new verbs (DRINK, THROW, HUG, BUY, SELL, HEAR, READ,
 LIKE, LOVE, BEAT, ...), food, things, animals, people (THE KING, THE
 WAITER), and first names with genders for the pronouns. BEAT makes the EXMP
-paper's "JOHN GAVE MARY A BEATING" work (JOHN BEAT MARY). The 2026 French
+paper's "gave ... a beating" example work: JOHN GAVE BILL A BEATING comes
+out as JOHN BEAT BILL. The 2026 French
 is Claude's, not Whitehill's, and the generator still writes "A LE ROI"
 where French says "AU ROI". `-more=false` turns the file off, and
 `-more=true` loads it without `-fix`. HELP lists every word.

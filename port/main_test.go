@@ -213,3 +213,10 @@ func TestRelativeClauses(t *testing.T) {
 		}
 	}
 }
+
+// MORE.LSP: BEATING -> BEAT -> PROPEL, the EXMP paper's "gave ... a beating".
+func TestBeating(t *testing.T) {
+	if got := run(t, "JOHN GAVE BILL A BEATING", true, 0); !strings.Contains(got, " JOHN BEAT BILL\n") {
+		t.Errorf("beating:\n%s", got)
+	}
+}
