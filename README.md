@@ -121,7 +121,7 @@ The port follows the March version, since that is the one with a dictionary.
     cd port
     go build -o etc .        (or use etc.exe on Windows)
     ./etc                    the March 1980 code, as is
-    ./etc -fix               with three small repairs and pronoun stand-ins (below)
+    ./etc -fix               three repairs plus a few 2026 additions (below)
     ./etc -gabby 2           trace every integration, as 1980's GABBY mode did
     ./etc -fix -e < testdata/paper.in    replay the report's sentences
 
@@ -154,7 +154,7 @@ survives is from March. Here is how the March code does on them:
 | JOHN GAVE MARY A KISS (two readings) | matches* | matches* |
 | JOHN GAVE MARY A KISS AND SHE ATE IT | loses the first clause | matches* |
 | MARY GAVE JOHN THE BALL AND SHE HIT IT TO HIM | *it* becomes `$TO` | matches |
-| THE BOOK MARY SAW WAS GIVEN TO SUSAN | garbled | wrong reading |
+| THE BOOK MARY SAW WAS GIVEN TO SUSAN | garbled | English and French match |
 
 \* "SOME CHOCOLATE" where the log says "CHOCOLATE": the March dictionary
 changed the English for KISS.
@@ -185,9 +185,25 @@ still shows the pronoun was recognized ("SOME MAN ATE THE BOOK"). BEST
 still counts a stand-in as an open slot, so a reading where the pronoun
 found a real referent wins, as in 1980. This was Stephen's suggestion in 2026.
 
-The relative clause demo depended on the February rules (the report shows
-an ATRANS with `(ACTOR -1)` printed as "SOMEONE"), so it doesn't come back
-either way.
+`-fix` also handles relative clauses, another 2026 addition. The March
+rule for them is the one in repair 2, and it was never finished. Three
+changes make "HE ATE THE KISS SHE GAVE HIM" and the report's "THE BOOK MARY
+SAW WAS GIVEN TO SUSAN" work:
+
+- After the whole sentence is read, an open `1` or `2` slot left in a
+  meaning is filled with the OBJECT of the meaning just before it, which is
+  the head noun of the relative clause ("the kiss [that] she gave him").
+- BEST weighs what is still open: an open numbered slot is a missing
+  required role and counts 2, an open preposition slot such as `$TO` counts
+  1, and the agent of a passive (`$BY`) counts 0, since "was given to
+  Susan" doesn't have to say by whom.
+- An open slot is printed as SOMEONE or SOMETHING (QUELQU'UN, QUELQUE
+  CHOSE), the way the February program printed one.
+
+With these, the English and French of the book demo match the report.
+The CD line still shows `$BY` where the report has `-1`. Not every relative
+clause works. "MARY KISSED THE LION JOHN SAW" comes out as "JOHN SAW THAT
+MARY KISSED THE LION", because BEST also prefers fewer separate meanings.
 
 Other notes on the port:
 

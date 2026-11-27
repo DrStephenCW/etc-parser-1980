@@ -179,6 +179,9 @@ func (p *Parser) ETC(sentence []Sym) {
 	if p.Gabby >= 1 {
 		p.w("\n\nApplying BEST\n")
 	}
+	if p.Fix {
+		cdlist = fillGaps(cdlist) // 2026: relative clauses like "the kiss she gave him"
+	}
 	cdlist = p.best(cdlist) // choose best parse
 	p.summary(cdlist)       // print summary in all languages in LANGLIST
 }
@@ -509,7 +512,11 @@ func (p *Parser) best(l Value) Value {
 	}
 	var ts []tagged
 	for _, s := range slice(l) {
-		ts = append(ts, tagged{count(s), s})
+		n := count(s)
+		if p.Fix {
+			n = fixCount(s)
+		}
+		ts = append(ts, tagged{n, s})
 	}
 	sort.SliceStable(ts, func(i, j int) bool { return ts[i].n < ts[j].n })
 	var r []Value
@@ -542,6 +549,82 @@ func count(stack Value) int {
 		}
 	}
 	return n + length(stack)
+}
+
+// ---- 2026 additions, used only with -fix ----
+
+// fillGaps handles a relative clause whose head noun is the object of the
+// clause before it, as in "he ate the kiss she gave him": once the whole
+// sentence is read, an open positive slot (1 or 2) left in a cd is filled
+// with the OBJECT of the cd just before it.
+func fillGaps(cdlist Value) Value {
+	var out []Value
+	for _, stack := range slice(cdlist) {
+		cds := slice(stack) // top (latest) first
+		for i := 0; i+1 < len(cds); i++ {
+			head := findrole(Sym("OBJECT"), cds[i+1])
+			if head == nil || !atom(head) || variable(head) || firstChar(head) == "$" {
+				continue
+			}
+			for _, n := range []Num{1, 2} {
+				if inp(n, cds[i]) {
+					cds[i] = subst(head, n, cds[i])
+					break
+				}
+			}
+		}
+		out = append(out, list(cds...))
+	}
+	return list(out...)
+}
+
+// fixCount is COUNT with weights: an open numbered slot is a missing
+// required role (2), an open preposition slot is optional (1), and the
+// agent of a passive ($BY) may go unsaid (0).
+func fixCount(stack Value) int {
+	n := 0
+	var already []Value
+	for _, i := range flatten(stack) {
+		w := 0
+		switch {
+		case numberp(i):
+			w = 2
+		case i == Sym("$BY"):
+			w = 0
+		case firstChar(i) == "$" || isDefaultReferent(i):
+			w = 1
+		case equal(i, Sym("DO")):
+			n += 2
+			continue
+		default:
+			continue
+		}
+		seen := false
+		for _, a := range already {
+			if equal(a, i) {
+				seen = true
+			}
+		}
+		if !seen {
+			n += w
+			already = append(already, i)
+		}
+	}
+	return n + length(stack)
+}
+
+// placeholder is how -fix prints a slot that was never filled.
+func placeholder(slot Value, lang Sym) string {
+	who := slot == Sym("ACTOR") || slot == Sym("TO") || slot == Sym("FROM")
+	switch {
+	case who && lang == "FRENCH":
+		return "QUELQU'UN"
+	case who:
+		return "SOMEONE"
+	case lang == "FRENCH":
+		return "QUELQUE CHOSE"
+	}
+	return "SOMETHING"
 }
 
 // ---- MORPH.MLI ----
@@ -727,18 +810,22 @@ func (p *Parser) gen(cd Value, lang Sym) {
 			p.w(" " + string(s))
 			continue
 		}
-		var x Value
+		var x, lastSlot Value
 		if atom(item) {
 			x = findrole(item, cd)
+			lastSlot = item
 		} else { // i.e. (OBJECT ACTOR)
 			x = cd
 			for _, slot := range slice(item) {
 				x = findrole(slot, x)
+				lastSlot = slot
 			}
 		}
 		switch {
 		case atom(x):
-			if variable(x) || firstChar(x) == "$" || x == nil {
+			if p.Fix && (variable(x) || firstChar(x) == "$") {
+				p.w(" " + placeholder(lastSlot, lang))
+			} else if variable(x) || firstChar(x) == "$" || x == nil {
 				p.w(" " + princ(x))
 			} else {
 				p.printword(lang, x)

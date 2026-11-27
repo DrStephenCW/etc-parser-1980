@@ -192,3 +192,21 @@ func TestDefaultReferent(t *testing.T) {
 		t.Errorf("1980 mode should leave -1:\n%s", got)
 	}
 }
+
+// -fix: relative clauses (2026 addition).
+func TestRelativeClauses(t *testing.T) {
+	got := run(t, "HE ATE THE KISS SHE GAVE HIM", true, 0)
+	if !strings.Contains(got, "SOME WOMAN GAVE SOME CHOCOLATE TO SOME MAN") || strings.Count(got, "----------------") != 1 {
+		t.Errorf("kiss she gave him:\n%s", got)
+	}
+	// the 14 Feb 1980 relative clause demo: English and French lines match the paper
+	got = run(t, "THE BOOK MARY SAW WAS GIVEN TO SUSAN", true, 0)
+	for _, want := range []string{
+		" MARY SAW THE BOOK\n SOMEONE GAVE THE BOOK TO SUSAN\n",
+		" MARIE A VU LE LIVRE\n QUELQU'UN A DONNE LE LIVRE A SUZANNE\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("book Mary saw: want %q in\n%s", want, got)
+		}
+	}
+}
