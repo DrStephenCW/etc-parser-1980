@@ -43,7 +43,7 @@ a { color: var(--accent) }
 header { display: grid; gap: 6px }
 header p { margin: 0; color: var(--muted); max-width: 70ch }
 .input { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
-.input input[type=text] { flex: 1 1 320px; min-width: 0; font: 600 1rem var(--mono); text-transform: uppercase;
+.input input[type=text] { flex: 1 1 100%; min-width: 0; font: 600 1rem var(--mono); text-transform: uppercase;
   padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); color: var(--ink) }
 .input input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px }
 button { font: 500 .9rem var(--sans); border: 1px solid var(--rule); background: var(--paper); color: var(--ink);
@@ -117,13 +117,22 @@ label.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: .
 .cd .slot { color: var(--muted) }
 .cd .open { color: var(--open); background: var(--open-soft); border-radius: 3px; padding: 0 2px; font-weight: 600 }
 .cd .str { color: var(--new) }
-.senses { display: grid; gap: 6px }
+.senses { display: grid; gap: 6px; align-content: start }
 .senses .cd { border: 1px dashed var(--rule); border-radius: 5px }
 .tos { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
 .terminal { margin: 0; padding: 12px 14px; font: .82rem/1.45 var(--mono); white-space: pre; overflow-x: auto;
   background: var(--paper); border: 1px solid var(--rule); border-radius: 8px }
 .terminal-wrap { display: grid; gap: 8px }
 .loading { padding: 24px; color: var(--muted) }
+.hint { margin: 0; font-size: .88rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.steps-inline { display: inline-flex; flex-wrap: wrap; gap: 4px }
+.overlay { position: fixed; inset: 0; z-index: 30; background: rgba(10, 16, 14, .45); display: grid; place-items: center;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)) }
+.overlay[hidden] { display: none }
+.activity { width: min(1100px, 100%); height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); box-shadow: 0 10px 40px rgba(0,0,0,.3) }
+.acthead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px 0 }
+.actbtns { display: flex; gap: 6px }
+.activity .stepview { overflow-y: auto; align-content: start }
 footer { color: var(--muted); font-size: .82rem; max-width: 80ch }
 @media (prefers-reduced-motion: no-preference) { .reading { transition: opacity .2s } }
 </style>
@@ -135,7 +144,7 @@ footer { color: var(--muted); font-size: .82rem; max-width: 80ch }
     <div class="input">
       <input type="text" id="sentence" value="JOHN GAVE MARY A KISS AND SHE ATE IT" aria-label="Sentence" autocomplete="off" spellcheck="false">
       <button class="primary" id="parse">Parse</button>
-      <button id="play" title="Step through each word">Play</button>
+      <button id="playmain" title="Open a panel that steps through each word">Play</button>
       <button id="dictbtn" aria-controls="dict" aria-expanded="false">Dictionary</button>
       <label class="toggle"><input type="checkbox" id="fix" checked> -fix and 2026 words</label>
     </div>
@@ -149,10 +158,7 @@ footer { color: var(--muted); font-size: .82rem; max-width: 80ch }
         <h2>Summary, as the 1980 program printed it</h2>
         <pre class="terminal" id="terminal">Loading the parser…</pre>
       </div>
-      <div class="panel">
-        <div class="steps" id="steps"></div>
-        <div class="stepview" id="stepview"><div class="loading">Loading the parser…</div></div>
-      </div>
+      <p class="hint">Press <b>Play</b> to watch ETC read the sentence word by word, or click a word: <span id="inlinesteps" class="steps-inline"></span></p>
     </section>
     <aside class="panel dict" id="dict" aria-label="Dictionary">
       <div class="head">
@@ -167,6 +173,17 @@ footer { color: var(--muted); font-size: .82rem; max-width: 80ch }
         <div class="detail" id="detail"><span class="meta">Click a word to see its meanings. Double-click to add it to the sentence.</span></div>
       </div>
     </aside>
+  </div>
+
+  <div class="overlay" id="activity" hidden>
+    <div class="panel activity" role="dialog" aria-modal="true" aria-labelledby="acttitle">
+      <div class="acthead">
+        <h2 id="acttitle">How ETC read it</h2>
+        <div class="actbtns"><button id="play" class="primary">Play</button><button id="actclose">Close</button></div>
+      </div>
+      <div class="steps" id="steps"></div>
+      <div class="stepview" id="stepview"></div>
+    </div>
   </div>
 
   <footer>Open slots are <span style="color:var(--open);font-weight:600">-1</span> (the noun before), <span style="color:var(--open);font-weight:600">1</span> (the noun after) and <span style="color:var(--open);font-weight:600">$TO</span>-style preposition slots. With -fix off you get the March 1980 code and its 43-word dictionary, bugs included. Source, papers and the Go port: <a href="https://github.com/DrStephenCW/etc-parser-1980">github.com/DrStephenCW/etc-parser-1980</a>. This recovery project was done with Claude Opus 5.5 Medium Effort guided by Stephen Clarke-Willson.</footer>
@@ -278,6 +295,14 @@ function renderSteps() {
     b.onclick = () => { stop(); show(i); };
     box.append(b);
   });
+  const inl = $("inlinesteps"); inl.innerHTML = "";
+  trace.steps.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "step-btn" + (s.skip ? " skip" : ""); b.textContent = s.word;
+    b.onclick = () => openActivity(i); inl.append(b);
+  });
+  const g = document.createElement("button");
+  g.className = "step-btn final"; g.textContent = "BEST →"; g.onclick = () => openActivity(trace.steps.length); inl.append(g);
   const f = document.createElement("button");
   f.className = "step-btn final"; f.textContent = "BEST →";
   f.onclick = () => { stop(); show(trace.steps.length); };
@@ -331,10 +356,18 @@ function show(i) {
 }
 
 function stop() { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "Play"; } }
+function openActivity(i) {
+  if (!trace) parse();
+  if (!trace) return;
+  $("activity").hidden = false; show(i); $("actclose").focus();
+}
+function closeActivity() { stop(); $("activity").hidden = true; }
 function play() {
   if (timer) return stop();
   if (!trace) parse();
-  let i = 0; show(0);
+  if (!trace) return;
+  $("activity").hidden = false;
+  let i = cur >= trace.steps.length ? 0 : cur; show(i);
   $("play").textContent = "Stop";
   timer = setInterval(() => { i++; show(i); if (i >= trace.steps.length) stop(); }, 1400);
 }
@@ -354,11 +387,17 @@ function parseAndShow() {
 function setDict(open) { $("dict").classList.toggle("open", open); $("dictbtn").setAttribute("aria-expanded", String(open)); }
 $("dictbtn").onclick = () => setDict(!$("dict").classList.contains("open"));
 $("dictclose").onclick = () => setDict(false);
-document.addEventListener("keydown", e => { if (e.key === "Escape") setDict(false); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("activity").hidden) closeActivity(); else setDict(false);
+});
 $("parse").onclick = parseAndShow;
 $("play").onclick = play;
+$("playmain").onclick = () => { stop(); cur = 0; play(); };
+$("actclose").onclick = closeActivity;
+$("activity").onclick = e => { if (e.target === $("activity")) closeActivity(); };
 $("sentence").addEventListener("keydown", e => { if (e.key === "Enter") parseAndShow(); });
 $("fix").onchange = () => { loadWords(); parse(); };
 $("filter").oninput = renderWords;
-boot().catch(err => { $("stepview").innerHTML = `<div class="loading">The parser could not start in this browser: ${esc(String(err))}</div>`; });
+boot().catch(err => { $("terminal").innerHTML = `<div class="loading">The parser could not start in this browser: ${esc(String(err))}</div>`; });
 </script>
