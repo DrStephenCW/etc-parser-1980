@@ -53,6 +53,9 @@ button:focus-visible, .word:focus-visible, .chip:focus-visible { outline: 2px so
 button:disabled { opacity: .45; cursor: default }
 button.primary { background: var(--accent); color: var(--paper); border-color: var(--accent) }
 label.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: .9rem; color: var(--muted) }
+.samples { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--rule); border-radius: 8px }
+.samples-label { font: 600 .75rem var(--cond); text-transform: uppercase; letter-spacing: .09em; color: var(--muted) }
+.samples-label span { font: 400 .8rem var(--sans); text-transform: none; letter-spacing: 0; margin-left: 6px }
 .examples { display: flex; flex-wrap: wrap; gap: 6px }
 .chip { font: .78rem var(--mono); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--rule);
   background: var(--paper); color: var(--ink); cursor: pointer }
@@ -153,7 +156,10 @@ footer { color: var(--muted); font-size: .82rem; max-width: 80ch }
       <button id="dictbtn" aria-controls="dict" aria-expanded="false">Dictionary</button>
       <label class="toggle"><input type="checkbox" id="fix" checked> -fix and 2026 words</label>
     </div>
-    <div class="examples" id="examples"></div>
+    <div class="samples">
+      <span class="samples-label">Sample sentences <span>built-in tests, click one to load and parse it</span></span>
+      <div class="examples" id="examples"></div>
+    </div>
   </header>
 
   <div class="main">
