@@ -176,3 +176,19 @@ func TestMorph(t *testing.T) {
 		}
 	}
 }
+
+// -fix: a pronoun with nothing to refer to gets a stand-in (2026 addition).
+func TestDefaultReferent(t *testing.T) {
+	for s, want := range map[string]string{
+		"HE ATE THE BOOK":     "(INGEST (ACTOR MALE-PERSON) (OBJECT BOOK))",
+		"SHE KISSED HIM":      "SOME WOMAN KISSED SOME MAN",
+		"JOHN GAVE IT TO HER": "JOHN GAVE SOMETHING TO SOME WOMAN",
+	} {
+		if got := run(t, s, true, 0); !strings.Contains(got, want) {
+			t.Errorf("%s:\n%s", s, got)
+		}
+	}
+	if got := run(t, "HE ATE THE BOOK", false, 0); !strings.Contains(got, "(ACTOR -1)") {
+		t.Errorf("1980 mode should leave -1:\n%s", got)
+	}
+}

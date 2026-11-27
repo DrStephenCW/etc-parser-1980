@@ -121,7 +121,7 @@ The port follows the March version, since that is the one with a dictionary.
     cd port
     go build -o etc .        (or use etc.exe on Windows)
     ./etc                    the March 1980 code, as is
-    ./etc -fix               with three small repairs (below)
+    ./etc -fix               with three small repairs and pronoun stand-ins (below)
     ./etc -gabby 2           trace every integration, as 1980's GABBY mode did
     ./etc -fix -e < testdata/paper.in    replay the report's sentences
 
@@ -176,6 +176,14 @@ comments such as `% MAYINTEG ? %`, `% AMBIGUATE ? %` and
 3. PRON lets *it* (gender none) match an open `$TO` slot, since `$TO` has no
    gender either. The test for `$` variables in VARIABLE was commented out
    in March. With `-fix` pronouns skip `$` slots.
+
+`-fix` also adds one thing that isn't a repair. In the 1980 code a pronoun
+with nothing to refer to ("HE ATE THE BOOK" on its own) stays an empty
+`-1` slot and is printed as `-1`. With `-fix` it becomes a stand-in with the
+pronoun's gender, MALE-PERSON, FEMALE-PERSON or SOMETHING, so the parse
+still shows the pronoun was recognized ("SOME MAN ATE THE BOOK"). BEST
+still counts a stand-in as an open slot, so a reading where the pronoun
+found a real referent wins, as in 1980. This was Stephen's suggestion in 2026.
 
 The relative clause demo depended on the February rules (the report shows
 an ATRANS with `(ACTOR -1)` printed as "SOMEONE"), so it doesn't come back

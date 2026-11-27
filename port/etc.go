@@ -41,6 +41,15 @@ func NewParser(defs string, out io.Writer) (*Parser, error) {
 	for _, f := range forms {
 		p.evalDef(f)
 	}
+	// stand-ins for unresolved pronouns (see defaultReferent)
+	for _, d := range []string{
+		`(DA MALE-PERSON (GENDER MALE) (ENGLISH "SOME MAN") (FRENCH "UN HOMME"))`,
+		`(DA FEMALE-PERSON (GENDER FEMALE) (ENGLISH "SOME WOMAN") (FRENCH "UNE FEMME"))`,
+		`(DA SOMETHING (GENDER NIL) (ENGLISH "SOMETHING") (FRENCH "QUELQUE CHOSE"))`,
+	} {
+		f, _ := readAll(d)
+		p.evalDef(f[0])
+	}
 	return p, nil
 }
 
@@ -129,6 +138,9 @@ func (p *Parser) ETC(sentence []Sym) {
 			var r []Value
 			for _, d := range slice(def) {
 				if d != nil {
+					if p.Fix && isPP(d) && variable(nth(d, 2)) {
+						d = list(Sym("PP"), p.defaultReferent(d)) // sentence starts with a pronoun
+					}
 					r = append(r, list(d))
 				}
 			}
@@ -205,6 +217,25 @@ func (p *Parser) striplang(cd Value) Value {
 		}
 	}
 	return list(r...)
+}
+
+// defaultReferent (a 2026 addition, used with -fix) gives a pronoun that
+// found nothing to refer to a stand-in with the pronoun's gender, so the
+// parse still shows that the pronoun was recognized.
+func (p *Parser) defaultReferent(pron Value) Value {
+	switch findatt(p.getatt(nth(pron, 3)), Sym("GENDER")) {
+	case Sym("MALE"):
+		return Sym("MALE-PERSON")
+	case Sym("FEMALE"):
+		return Sym("FEMALE-PERSON")
+	}
+	return Sym("SOMETHING")
+}
+
+// isDefaultReferent: BEST still counts a stand-in as an open slot, so a
+// reading where a pronoun found its referent wins, as it did in 1980.
+func isDefaultReferent(x Value) bool {
+	return x == Sym("MALE-PERSON") || x == Sym("FEMALE-PERSON") || x == Sym("SOMETHING")
 }
 
 // ---- INTEG.MLI ----
@@ -285,6 +316,9 @@ func (p *Parser) integrate(l Value) Value {
 			}
 		}
 		s := car(l)
+		if r == nil && p.Fix {
+			r = p.defaultReferent(cd1)
+		}
 		if r != nil {
 			s = list(Sym("PP"), r)
 		}
@@ -492,7 +526,7 @@ func count(stack Value) int {
 	n := 0
 	var already []Value
 	for _, i := range flatten(stack) {
-		if numberp(i) || firstChar(i) == "$" {
+		if numberp(i) || firstChar(i) == "$" || isDefaultReferent(i) {
 			seen := false
 			for _, a := range already {
 				if equal(a, i) {
