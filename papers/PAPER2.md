@@ -59,3 +59,10 @@ HASDO - DO              Take information from the HASDO and
 
 HASDO - HASDO
 ```
+
+---
+
+*Note (2026): the file ends here, with the HASDO - HASDO row left blank. It
+is an unfinished draft, like [PAPER1](PAPER1.md). The finished version is
+[The ETC Parser](PAPER3.md) (4 Feb 1980), whose table gives that row as
+"Nested undefined action / Same: integrate cd2 into cd1".*

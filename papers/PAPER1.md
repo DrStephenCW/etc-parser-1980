@@ -47,3 +47,13 @@ pages of our examples would be instructive.)
 
 The sixth and most difficult case occurs when both lists contain undefined
 action slots. This case is divided into
+
+---
+
+*Note (2026): the file ends here, in mid-sentence. It is the same on all
+three tape save sets that hold it (2,664 bytes each time), so this is how it
+was left in 1980, not damage to the tape. The revised draft,
+[PAPER2](PAPER2.md), stops at the same point. The finished version is
+[The ETC Parser](PAPER3.md) (4 Feb 1980), which covers all the cases in one
+table. The case this draft was about to describe, two undefined actions, is
+"Nested undefined action / Same: integrate cd2 into cd1" there.*

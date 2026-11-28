@@ -85,7 +85,7 @@ Translated from RUNOFF to Markdown; the originals are in
 
 | Paper | Date | Authors |
 |---|---|---|
-| [Notes on our parser, ETC](papers/PAPER1.md) ([revised](papers/PAPER2.md)) | 1 Feb 1980 | Whitehill and Willson |
+| [Notes on our parser, ETC](papers/PAPER1.md) ([revised](papers/PAPER2.md)), two unfinished drafts that stop mid-way | 1 Feb 1980 | Whitehill and Willson |
 | [The ETC Parser](papers/PAPER3.md) | 4 Feb 1980 | Whitehill and Willson |
 | [Further thoughts on the ETC parser](papers/FEB13.md) (world knowledge, "John smoked the pot") | 13 Feb 1980 | Whitehill and Willson |
 | [Progress report with session logs](papers/FEB14.md) ([shorter draft](papers/JOKE.md)) | 14 Feb 1980 | Whitehill and Willson |
