@@ -21,7 +21,7 @@ these two sentences as follows:
 
 NOTE: This sentences were taken from the CA tech report.\
 The word "pot" has two meanings. It can be a drug or a cooking utensil. The
-ETC system has it has been constructed to date would produce two meanings for
+ETC system as it has been constructed to date would produce two meanings for
 each of those sentences, one of which would be wrong. For the first sentence
 one meaning would be that john broke a cooking utensil, the other would be
 that John broke some grass. The second meaning really isn't one, because it's
